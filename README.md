@@ -7,6 +7,7 @@ A Twitter-like app built with Next.js (App Router), TypeScript, Tailwind CSS, an
 - **Next.js 16** with the App Router and Turbopack
 - **TypeScript**
 - **Tailwind CSS 4**
+- **Auth.js v5** (email or username + password, JWT sessions, bcrypt hashes)
 - **Prisma 7** with the `pg` driver adapter, against **Postgres 17** (Docker)
 - **ESLint** + **Prettier** (with the Tailwind class-sorting plugin)
 - **GitHub Actions** CI: format check, lint, typecheck, migrations, build
@@ -16,7 +17,8 @@ A Twitter-like app built with Next.js (App Router), TypeScript, Tailwind CSS, an
 Requirements: Node 22+, npm, and Docker.
 
 ```bash
-cp .env.example .env      # local database URL
+cp .env.example .env      # database URL + AUTH_SECRET
+npx auth secret           # writes a real AUTH_SECRET to .env.local
 npm install               # also runs `prisma generate`
 npm run db:up             # start Postgres in Docker
 npm run db:migrate        # apply migrations
@@ -44,20 +46,33 @@ npm run dev               # http://localhost:3000
 prisma/schema.prisma     Data model: User, Post, Follow, Like
 prisma/migrations/       SQL migrations
 src/app/                 App Router pages and layouts
+src/auth.ts              Auth.js config (credentials provider)
+src/app/signup, login    Sign-up and log-in pages
+src/app/[username]/      Public profile pages (/<username>)
+src/app/settings/        Edit name, bio and avatar URL
+src/app/actions/         Server actions (auth, profile)
+src/lib/session.ts       getCurrentUser() / requireUser() helpers
+src/lib/validation.ts    Zod schemas (usernames, sign-up, profile)
 src/lib/db.ts            Shared Prisma client
 src/generated/prisma/    Generated Prisma client (gitignored)
 ```
 
 ## Data model
 
-- **User**: username, email, display name, bio, avatar
+- **User**: username (the @handle, 3-15 chars of a-z, 0-9, _), email, bcrypt password hash, display name, bio (160 chars), avatar URL
 - **Post**: up to 280 characters, belongs to a user
 - **Follow**: follower → following, composite key
 - **Like**: user → post, composite key
 
+## Auth
+
+- Sign up at `/signup`, log in at `/login` with email or username. Log out from the top bar.
+- Server code gets the signed-in user with `getCurrentUser()` (returns `{ id, username } | null`) or `requireUser()` (redirects to `/login`). Both read the session cookie, so with Cache Components call them inside a `<Suspense>` boundary.
+- Profiles live at `/<username>`, so top-level route names (login, signup, settings, api, ...) are reserved as usernames in `src/lib/validation.ts`. Add new top-level routes there too.
+
 ## Roadmap
 
 1. Scaffold (this)
-2. Auth
+2. Auth and profiles
 3. Posting and the home timeline
 4. Follows and likes
