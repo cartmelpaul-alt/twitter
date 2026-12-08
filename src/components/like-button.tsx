@@ -2,7 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 
-import { setLiked } from "@/app/actions";
+import { setLiked } from "@/app/actions/social";
 
 type LikeState = { liked: boolean; count: number };
 

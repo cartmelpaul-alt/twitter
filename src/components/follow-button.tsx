@@ -2,7 +2,7 @@
 
 import { useOptimistic, useTransition } from "react";
 
-import { setFollowing } from "@/app/actions";
+import { setFollowing } from "@/app/actions/social";
 
 export function FollowButton({
   userId,

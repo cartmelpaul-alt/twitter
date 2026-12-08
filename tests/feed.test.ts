@@ -18,7 +18,11 @@ const ids: Record<string, string> = {};
 before(async () => {
   for (const name of ["me", "friend", "stranger"]) {
     const u = await db.user.create({
-      data: { username: `${tag}_${name}`, email: `${tag}_${name}@example.com` },
+      data: {
+        username: `${tag}_${name}`,
+        email: `${tag}_${name}@example.com`,
+        passwordHash: "x",
+      },
     });
     ids[name] = u.id;
   }

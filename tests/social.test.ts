@@ -22,7 +22,11 @@ let postId = "";
 before(async () => {
   for (const name of ["a", "b", "c"]) {
     const u = await db.user.create({
-      data: { username: `${tag}_${name}`, email: `${tag}_${name}@example.com` },
+      data: {
+        username: `${tag}_${name}`,
+        email: `${tag}_${name}@example.com`,
+        passwordHash: "x",
+      },
     });
     ids[name] = u.id;
   }

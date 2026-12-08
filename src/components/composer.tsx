@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 
-import { createPost, type ComposeState } from "@/app/actions";
+import { createPost, type ComposeState } from "@/app/actions/posts";
 import { MAX_POST_LENGTH, postLength } from "@/lib/post-content";
 
 const initialState: ComposeState = { error: null, postedAt: null };

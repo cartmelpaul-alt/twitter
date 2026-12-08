@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { AccountNav } from "@/components/account-nav";
+
 import "./globals.css";
 
 const geistSans = Geist({
@@ -23,7 +28,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <nav className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
+          <Link href="/" className="text-lg font-bold">
+            Twitter clone
+          </Link>
+          <Suspense>
+            <AccountNav />
+          </Suspense>
+        </nav>
+        {children}
+      </body>
     </html>
   );
 }

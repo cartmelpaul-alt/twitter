@@ -1,27 +1,34 @@
-import { cookies } from "next/headers";
+import "server-only";
 
+import { io } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { auth } from "@/auth";
 import { db } from "@/lib/db";
 
 export type CurrentUser = { id: string; username: string };
 
-/** Cookie used by the development-only sign-in at /dev/login. */
-export const DEV_USER_COOKIE = "dev_user";
-
 /**
- * Returns the signed-in user, or null.
- *
- * Placeholder until real auth lands: in development it reads the username
- * stored by /dev/login. Swap the body for the auth library's session lookup;
- * callers only depend on this signature.
+ * The signed-in user, or null. Reads the session cookie, so with Cache
+ * Components any component that calls it must sit inside a <Suspense>.
  */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  if (process.env.NODE_ENV === "production") return null;
-
-  const username = (await cookies()).get(DEV_USER_COOKIE)?.value;
-  if (!username) return null;
-
+  // Auth.js reads crypto while setting up, which Cache Components treats as
+  // request-time work; io() keeps it out of the prerendered shell.
+  await io();
+  const session = await auth();
+  const id = session?.user?.id;
+  if (!id) return null;
+  // Look the user up so a renamed or deleted account is reflected at once.
   return db.user.findUnique({
-    where: { username },
+    where: { id },
     select: { id: true, username: true },
   });
+}
+
+/** Like getCurrentUser, but sends signed-out visitors to /login. */
+export async function requireUser(): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
 }
