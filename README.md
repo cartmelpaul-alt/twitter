@@ -20,8 +20,12 @@ cp .env.example .env      # local database URL
 npm install               # also runs `prisma generate`
 npm run db:up             # start Postgres in Docker
 npm run db:migrate        # apply migrations
+npm run db:seed           # optional: sample users alice, bob, carol
 npm run dev               # http://localhost:3000
 ```
+
+Until real auth lands, sign in during development at
+`/dev/login` (pick a seeded user). It is disabled in production.
 
 ## Scripts
 
@@ -37,6 +41,8 @@ npm run dev               # http://localhost:3000
 | `npm run db:up`        | Start the Postgres container                   |
 | `npm run db:migrate`   | Create/apply migrations (`prisma migrate dev`) |
 | `npm run db:studio`    | Open Prisma Studio                             |
+| `npm run db:seed`      | Load sample users, follows and posts           |
+| `npm test`             | Unit + database tests (needs a migrated DB)    |
 
 ## Project layout
 
@@ -45,6 +51,10 @@ prisma/schema.prisma     Data model: User, Post, Follow, Like
 prisma/migrations/       SQL migrations
 src/app/                 App Router pages and layouts
 src/lib/db.ts            Shared Prisma client
+src/lib/feed.ts          Home and profile feed queries (cursor pagination)
+src/lib/session.ts       getCurrentUser(): placeholder until auth lands
+src/app/[username]/      Profile pages
+tests/                   node:test suites, run with tsx
 src/generated/prisma/    Generated Prisma client (gitignored)
 ```
 
