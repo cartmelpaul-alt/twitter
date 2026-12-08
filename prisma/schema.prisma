@@ -11,14 +11,17 @@ datasource db {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  username    String   @unique
-  email       String   @unique
-  displayName String?
-  bio         String?
-  avatarUrl   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(cuid())
+  // The public handle, shown as @username and used in profile URLs.
+  username     String   @unique
+  email        String   @unique
+  // bcrypt hash; the plain password is never stored.
+  passwordHash String
+  displayName  String?
+  bio          String?  @db.VarChar(160)
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   posts     Post[]
   likes     Like[]
