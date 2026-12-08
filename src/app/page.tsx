@@ -29,17 +29,14 @@ async function HomeTimeline({
   if (!user) {
     return (
       <p className="p-8 text-center text-zinc-500">
-        Sign in to post and see your timeline.
-        {process.env.NODE_ENV !== "production" && (
-          <>
-            {" "}
-            In development, use{" "}
-            <Link href="/dev/login" className="text-sky-600 underline">
-              /dev/login
-            </Link>
-            .
-          </>
-        )}
+        <Link href="/login" className="text-sky-600 underline">
+          Log in
+        </Link>{" "}
+        or{" "}
+        <Link href="/signup" className="text-sky-600 underline">
+          sign up
+        </Link>{" "}
+        to post and see your timeline.
       </p>
     );
   }

@@ -1,6 +1,8 @@
 // Sample users, follows and posts for local development: `npm run db:seed`.
 import "dotenv/config";
 
+import bcrypt from "bcryptjs";
+
 import { db } from "../src/lib/db";
 
 const users = [
@@ -10,11 +12,13 @@ const users = [
 ];
 
 async function main() {
+  // Every sample account signs in with this password.
+  const passwordHash = await bcrypt.hash("password123", 12);
   for (const u of users) {
     await db.user.upsert({
       where: { username: u.username },
       update: {},
-      create: { ...u, email: `${u.username}@example.com` },
+      create: { ...u, email: `${u.username}@example.com`, passwordHash },
     });
   }
   const byName = Object.fromEntries(
