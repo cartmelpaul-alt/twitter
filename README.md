@@ -22,6 +22,7 @@ npx auth secret           # writes a real AUTH_SECRET to .env.local
 npm install               # also runs `prisma generate`
 npm run db:up             # start Postgres in Docker
 npm run db:migrate        # apply migrations
+npm run db:seed           # optional: sample users alice, bob, carol (password: password123)
 npm run dev               # http://localhost:3000
 ```
 
@@ -39,6 +40,8 @@ npm run dev               # http://localhost:3000
 | `npm run db:up`        | Start the Postgres container                   |
 | `npm run db:migrate`   | Create/apply migrations (`prisma migrate dev`) |
 | `npm run db:studio`    | Open Prisma Studio                             |
+| `npm run db:seed`      | Load sample users, follows and posts           |
+| `npm test`             | Unit + database tests (needs a migrated DB)    |
 
 ## Project layout
 
@@ -50,10 +53,13 @@ src/auth.ts              Auth.js config (credentials provider)
 src/app/signup, login    Sign-up and log-in pages
 src/app/[username]/      Public profile pages (/<username>)
 src/app/settings/        Edit name, bio and avatar URL
-src/app/actions/         Server actions (auth, profile)
+src/app/actions/         Server actions (auth, profile, posts)
 src/lib/session.ts       getCurrentUser() / requireUser() helpers
 src/lib/validation.ts    Zod schemas (usernames, sign-up, profile)
 src/lib/db.ts            Shared Prisma client
+src/lib/feed.ts          Home and profile feed queries (cursor pagination)
+src/app/[username]/      Profile pages
+tests/                   node:test suites, run with tsx
 src/generated/prisma/    Generated Prisma client (gitignored)
 ```
 
