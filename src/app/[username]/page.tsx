@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { FeedSkeleton } from "@/components/feed-skeleton";
+import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-list";
 import { db } from "@/lib/db";
 import { getProfileFeed } from "@/lib/feed";
+import { getCurrentUser } from "@/lib/session";
+import { isFollowing } from "@/lib/social";
 
 export default function ProfilePage({
   params,
@@ -34,11 +37,19 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
   });
   if (!user) notFound();
 
+  const viewer = await getCurrentUser();
   const { cursor } = await searchParams;
-  const page = await getProfileFeed(
-    user.id,
-    typeof cursor === "string" ? cursor : null,
-  );
+  const [page, viewerFollows] = await Promise.all([
+    getProfileFeed(
+      user.id,
+      typeof cursor === "string" ? cursor : null,
+      undefined,
+      viewer?.id ?? null,
+    ),
+    viewer && viewer.id !== user.id
+      ? isFollowing(viewer.id, user.id)
+      : Promise.resolve(null),
+  ]);
 
   return (
     <>
@@ -46,10 +57,17 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
         <Link href="/" className="text-sm text-sky-600 hover:underline">
           ← Home
         </Link>
-        <h1 className="mt-1 text-xl font-bold">
-          {user.displayName ?? user.username}
-        </h1>
-        <p className="text-zinc-500">@{user.username}</p>
+        <div className="mt-1 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-bold">
+              {user.displayName ?? user.username}
+            </h1>
+            <p className="text-zinc-500">@{user.username}</p>
+          </div>
+          {viewerFollows !== null && (
+            <FollowButton userId={user.id} following={viewerFollows} />
+          )}
+        </div>
         {user.bio && <p className="mt-2">{user.bio}</p>}
         <p className="mt-2 flex gap-4 text-sm text-zinc-500">
           <span>
@@ -76,6 +94,7 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
         page={page}
         basePath={`/${user.username}`}
         emptyMessage={`@${user.username} hasn't posted yet.`}
+        signedIn={viewer !== null}
       />
     </>
   );
