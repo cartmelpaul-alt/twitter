@@ -25,14 +25,31 @@ export function decodeCursor(value: string | undefined | null): Cursor | null {
   return { createdAt, id };
 }
 
-const postSelect = {
-  id: true,
-  content: true,
-  createdAt: true,
-  author: { select: { id: true, username: true, displayName: true } },
-} satisfies Prisma.PostSelect;
+function postSelect(viewerId: string | null) {
+  return {
+    id: true,
+    content: true,
+    createdAt: true,
+    author: { select: { id: true, username: true, displayName: true } },
+    _count: { select: { likes: true } },
+    // At most one row: whether the viewer liked this post. Signed-out viewers
+    // match nothing.
+    likes: { where: { userId: viewerId ?? "" }, select: { userId: true } },
+  } satisfies Prisma.PostSelect;
+}
 
-export type FeedPost = Prisma.PostGetPayload<{ select: typeof postSelect }>;
+type PostRow = Prisma.PostGetPayload<{
+  select: ReturnType<typeof postSelect>;
+}>;
+
+export type FeedPost = Omit<PostRow, "_count" | "likes"> & {
+  likeCount: number;
+  likedByMe: boolean;
+};
+
+function toFeedPost({ _count, likes, ...post }: PostRow): FeedPost {
+  return { ...post, likeCount: _count.likes, likedByMe: likes.length > 0 };
+}
 
 export type FeedPage = { posts: FeedPost[]; nextCursor: string | null };
 
@@ -40,6 +57,7 @@ async function fetchPage(
   where: Prisma.PostWhereInput,
   cursor: string | null | undefined,
   limit: number,
+  viewerId: string | null,
 ): Promise<FeedPage> {
   const after = decodeCursor(cursor);
   const rows = await db.post.findMany({
@@ -58,11 +76,11 @@ async function fetchPage(
       : where,
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit + 1,
-    select: postSelect,
+    select: postSelect(viewerId),
   });
 
   const hasMore = rows.length > limit;
-  const posts = hasMore ? rows.slice(0, limit) : rows;
+  const posts = (hasMore ? rows.slice(0, limit) : rows).map(toFeedPost);
   const last = posts.at(-1);
   return {
     posts,
@@ -85,14 +103,16 @@ export function getHomeFeed(
     },
     cursor,
     limit,
+    userId,
   );
 }
 
-/** One user's posts, newest first. */
+/** One user's posts, newest first. Pass viewerId to fill in likedByMe. */
 export function getProfileFeed(
   authorId: string,
   cursor?: string | null,
   limit = FEED_PAGE_SIZE,
+  viewerId: string | null = null,
 ): Promise<FeedPage> {
-  return fetchPage({ authorId }, cursor, limit);
+  return fetchPage({ authorId }, cursor, limit, viewerId);
 }

@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { FollowButton } from "@/components/follow-button";
 import { PostList } from "@/components/post-list";
 import { db } from "@/lib/db";
 import { getProfileFeed } from "@/lib/feed";
 import { getCurrentUser } from "@/lib/session";
+import { isFollowing } from "@/lib/social";
 
 export default function ProfilePage({
   params,
@@ -41,10 +43,17 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
   if (!user) notFound();
 
   const { cursor } = await searchParams;
-  const page = await getProfileFeed(
-    user.id,
-    typeof cursor === "string" ? cursor : null,
-  );
+  const [page, viewerFollows] = await Promise.all([
+    getProfileFeed(
+      user.id,
+      typeof cursor === "string" ? cursor : null,
+      undefined,
+      viewer?.id ?? null,
+    ),
+    viewer && viewer.id !== user.id
+      ? isFollowing(viewer.id, user.id)
+      : Promise.resolve(null),
+  ]);
 
   const joined = user.createdAt.toLocaleDateString("en-US", {
     month: "long",
@@ -67,6 +76,8 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
             >
               Edit profile
             </Link>
+          ) : viewerFollows !== null ? (
+            <FollowButton userId={user.id} following={viewerFollows} />
           ) : null}
         </div>
         <div>
@@ -96,6 +107,7 @@ async function Profile({ params, searchParams }: PageProps<"/[username]">) {
         page={page}
         basePath={`/${user.username}`}
         emptyMessage={`@${user.username} hasn't posted yet.`}
+        signedIn={viewer !== null}
       />
     </>
   );

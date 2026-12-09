@@ -53,6 +53,7 @@ async function HomeTimeline({
       <PostList
         page={page}
         basePath="/"
+        signedIn
         emptyMessage="No posts yet. Write one, or follow some people."
       />
     </>

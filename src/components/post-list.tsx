@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LikeButton } from "@/components/like-button";
 import type { FeedPage } from "@/lib/feed";
 
 const dateFormat = new Intl.DateTimeFormat("en", {
@@ -12,10 +13,12 @@ export function PostList({
   page,
   basePath,
   emptyMessage,
+  signedIn,
 }: {
   page: FeedPage;
   basePath: string;
   emptyMessage: string;
+  signedIn: boolean;
 }) {
   if (page.posts.length === 0) {
     return <p className="p-8 text-center text-zinc-500">{emptyMessage}</p>;
@@ -47,6 +50,12 @@ export function PostList({
             <p className="mt-1 break-words whitespace-pre-wrap">
               {post.content}
             </p>
+            <LikeButton
+              postId={post.id}
+              liked={post.likedByMe}
+              count={post.likeCount}
+              disabled={!signedIn}
+            />
           </li>
         ))}
       </ol>
