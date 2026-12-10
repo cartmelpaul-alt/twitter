@@ -31,7 +31,9 @@ function postSelect(viewerId: string | null) {
     content: true,
     createdAt: true,
     author: { select: { id: true, username: true, displayName: true } },
-    _count: { select: { likes: true } },
+    // For "Replying to @user" on replies.
+    parent: { select: { id: true, author: { select: { username: true } } } },
+    _count: { select: { likes: true, replies: true } },
     // At most one row: whether the viewer liked this post. Signed-out viewers
     // match nothing.
     likes: { where: { userId: viewerId ?? "" }, select: { userId: true } },
@@ -44,11 +46,17 @@ type PostRow = Prisma.PostGetPayload<{
 
 export type FeedPost = Omit<PostRow, "_count" | "likes"> & {
   likeCount: number;
+  replyCount: number;
   likedByMe: boolean;
 };
 
 function toFeedPost({ _count, likes, ...post }: PostRow): FeedPost {
-  return { ...post, likeCount: _count.likes, likedByMe: likes.length > 0 };
+  return {
+    ...post,
+    likeCount: _count.likes,
+    replyCount: _count.replies,
+    likedByMe: likes.length > 0,
+  };
 }
 
 export type FeedPage = { posts: FeedPost[]; nextCursor: string | null };
@@ -58,8 +66,12 @@ async function fetchPage(
   cursor: string | null | undefined,
   limit: number,
   viewerId: string | null,
+  order: "newest" | "oldest" = "newest",
 ): Promise<FeedPage> {
   const after = decodeCursor(cursor);
+  // "Past the cursor" means older when newest-first, newer when oldest-first.
+  const past = <T>(v: T) => (order === "newest" ? { lt: v } : { gt: v });
+  const dir = order === "newest" ? "desc" : "asc";
   const rows = await db.post.findMany({
     where: after
       ? {
@@ -67,14 +79,14 @@ async function fetchPage(
             where,
             {
               OR: [
-                { createdAt: { lt: after.createdAt } },
-                { createdAt: after.createdAt, id: { lt: after.id } },
+                { createdAt: past(after.createdAt) },
+                { createdAt: after.createdAt, id: past(after.id) },
               ],
             },
           ],
         }
       : where,
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    orderBy: [{ createdAt: dir }, { id: dir }],
     take: limit + 1,
     select: postSelect(viewerId),
   });
@@ -115,6 +127,16 @@ export function getProfileFeed(
   viewerId: string | null = null,
 ): Promise<FeedPage> {
   return fetchPage({ authorId }, cursor, limit, viewerId);
+}
+
+/** Replies to one post, oldest first so the conversation reads in order. */
+export function getReplies(
+  parentId: string,
+  cursor?: string | null,
+  limit = FEED_PAGE_SIZE,
+  viewerId: string | null = null,
+): Promise<FeedPage> {
+  return fetchPage({ parentId }, cursor, limit, viewerId, "oldest");
 }
 
 /** Path of a post's own page, like /alice/status/<id>. */

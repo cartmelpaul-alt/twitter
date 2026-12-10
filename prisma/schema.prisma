@@ -33,12 +33,18 @@ model Post {
   id        String   @id @default(cuid())
   content   String   @db.VarChar(280)
   authorId  String
+  // Set when this post is a reply. If the parent is deleted the reply stays,
+  // as a standalone post.
+  parentId  String?
   createdAt DateTime @default(now())
 
-  author User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  likes  Like[]
+  author  User   @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Post?  @relation("replies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies Post[] @relation("replies")
+  likes   Like[]
 
   @@index([authorId, createdAt])
+  @@index([parentId, createdAt])
 }
 
 model Follow {

@@ -42,7 +42,7 @@ export function LikeButton({
       aria-pressed={state.liked}
       aria-label={state.liked ? "Unlike" : "Like"}
       title={disabled ? "Sign in to like posts" : undefined}
-      className={`group mt-2 flex items-center gap-1 text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-60 ${state.liked ? "text-pink-600" : "text-zinc-500 enabled:hover:text-pink-600"}`}
+      className={`group flex items-center gap-1 text-sm tabular-nums disabled:cursor-not-allowed disabled:opacity-60 ${state.liked ? "text-pink-600" : "text-zinc-500 enabled:hover:text-pink-600"}`}
     >
       <span aria-hidden className="text-base leading-none">
         {state.liked ? "♥" : "♡"}
