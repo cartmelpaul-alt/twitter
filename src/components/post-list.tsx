@@ -14,11 +14,13 @@ export function PostList({
   basePath,
   emptyMessage,
   signedIn,
+  moreLabel = "Show older posts",
 }: {
   page: FeedPage;
   basePath: string;
   emptyMessage: string;
   signedIn: boolean;
+  moreLabel?: string;
 }) {
   if (page.posts.length === 0) {
     return <p className="p-8 text-center text-zinc-500">{emptyMessage}</p>;
@@ -41,7 +43,7 @@ export function PostList({
           href={`${basePath}?cursor=${page.nextCursor}`}
           className="block px-4 py-4 text-center text-sky-600 hover:bg-zinc-50 dark:hover:bg-zinc-900"
         >
-          Show older posts
+          {moreLabel}
         </Link>
       )}
     </>
@@ -49,8 +51,8 @@ export function PostList({
 }
 
 /**
- * One post: author, timestamp, content and like button. The timestamp links
- * to the post's own page, like on Twitter.
+ * One post: author, timestamp, "Replying to" line, content, and reply and like
+ * buttons. The timestamp links to the post's own page, like on Twitter.
  */
 export function PostItem({
   post,
@@ -78,17 +80,48 @@ export function PostItem({
           </time>
         </Link>
       </div>
+      {post.parent && (
+        <p className="text-sm text-zinc-500">
+          Replying to{" "}
+          <Link
+            href={postPath(post.parent)}
+            className="text-sky-600 hover:underline"
+          >
+            @{post.parent.author.username}
+          </Link>
+        </p>
+      )}
       <p
         className={`mt-1 break-words whitespace-pre-wrap ${large ? "text-xl" : ""}`}
       >
         {post.content}
       </p>
-      <LikeButton
-        postId={post.id}
-        liked={post.likedByMe}
-        count={post.likeCount}
-        disabled={!signedIn}
-      />
+      <div className="mt-2 flex items-center gap-10">
+        <Link
+          href={`${postPath(post)}#reply`}
+          aria-label={`Reply (${post.replyCount} ${post.replyCount === 1 ? "reply" : "replies"})`}
+          className="flex items-center gap-1 text-sm text-zinc-500 tabular-nums hover:text-sky-600"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="h-4 w-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          >
+            <path d="M4 5h16v11H9l-5 4z" />
+          </svg>
+          {post.replyCount}
+        </Link>
+        <LikeButton
+          postId={post.id}
+          liked={post.likedByMe}
+          count={post.likeCount}
+          disabled={!signedIn}
+        />
+      </div>
     </article>
   );
 }

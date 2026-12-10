@@ -7,7 +7,14 @@ import { MAX_POST_LENGTH, postLength } from "@/lib/post-content";
 
 const initialState: ComposeState = { error: null, postedAt: null };
 
-export function Composer() {
+/**
+ * The post box. Pass `replyTo` to make it a reply composer for that post.
+ */
+export function Composer({
+  replyTo,
+}: {
+  replyTo?: { id: string; username: string };
+} = {}) {
   const [state, formAction, pending] = useActionState(createPost, initialState);
   const [content, setContent] = useState("");
   const [clearedFor, setClearedFor] = useState<number | null>(null);
@@ -21,21 +28,33 @@ export function Composer() {
   const length = postLength(content);
   const remaining = MAX_POST_LENGTH - length;
   const blank = content.trim().length === 0;
+  const placeholder = replyTo ? "Post your reply" : "What's happening?";
+  const inputId = replyTo ? "reply" : "compose";
+  const action = replyTo ? "Reply" : "Post";
 
   return (
     <form
       action={formAction}
       className="border-b border-zinc-200 px-4 py-3 dark:border-zinc-800"
     >
-      <label htmlFor="compose" className="sr-only">
-        What&apos;s happening?
+      {replyTo && (
+        <>
+          <input type="hidden" name="parentId" value={replyTo.id} />
+          <p className="text-sm text-zinc-500">
+            Replying to{" "}
+            <span className="text-sky-600">@{replyTo.username}</span>
+          </p>
+        </>
+      )}
+      <label htmlFor={inputId} className="sr-only">
+        {placeholder}
       </label>
       <textarea
-        id="compose"
+        id={inputId}
         name="content"
         value={content}
         onChange={(e) => setContent(e.target.value)}
-        placeholder="What's happening?"
+        placeholder={placeholder}
         rows={3}
         className="w-full resize-none bg-transparent text-lg outline-none placeholder:text-zinc-500"
       />
@@ -56,7 +75,7 @@ export function Composer() {
           disabled={pending || blank || remaining < 0}
           className="rounded-full bg-sky-500 px-4 py-1.5 font-bold text-white disabled:opacity-50"
         >
-          {pending ? "Posting…" : "Post"}
+          {pending ? "Posting…" : action}
         </button>
       </div>
     </form>
