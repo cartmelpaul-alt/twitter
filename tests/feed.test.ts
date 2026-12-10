@@ -9,7 +9,9 @@ import {
   decodeCursor,
   encodeCursor,
   getHomeFeed,
+  getPost,
   getProfileFeed,
+  postPath,
 } from "@/lib/feed";
 
 const tag = `t${Date.now()}`;
@@ -103,5 +105,21 @@ describe("profile feed", () => {
     const page = await getProfileFeed(ids.friend, null, 100);
     assert.equal(page.posts.length, 8);
     assert.ok(page.posts.every((p) => p.author.id === ids.friend));
+  });
+});
+
+describe("single post", () => {
+  test("finds a post by id, checking the author's username", async () => {
+    const [first] = (await getProfileFeed(ids.friend, null, 1)).posts;
+    const post = await getPost(first.id, ids.me, `${tag}_friend`);
+    assert.equal(post?.id, first.id);
+    assert.equal(post?.author.id, ids.friend);
+    assert.equal(postPath(first), `/${tag}_friend/status/${first.id}`);
+  });
+
+  test("returns null for the wrong author or a missing id", async () => {
+    const [first] = (await getProfileFeed(ids.friend, null, 1)).posts;
+    assert.equal(await getPost(first.id, null, `${tag}_me`), null);
+    assert.equal(await getPost("does-not-exist"), null);
   });
 });

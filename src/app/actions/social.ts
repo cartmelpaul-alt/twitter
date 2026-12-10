@@ -45,4 +45,5 @@ export async function setLiked(postId: string, liked: boolean): Promise<void> {
 
   revalidatePath("/");
   revalidatePath(`/${post.author.username}`);
+  revalidatePath(`/${post.author.username}/status/${postId}`);
 }

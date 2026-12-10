@@ -116,3 +116,24 @@ export function getProfileFeed(
 ): Promise<FeedPage> {
   return fetchPage({ authorId }, cursor, limit, viewerId);
 }
+
+/** Path of a post's own page, like /alice/status/<id>. */
+export function postPath(post: { id: string; author: { username: string } }) {
+  return `/${post.author.username}/status/${post.id}`;
+}
+
+/**
+ * A single post by id, or null if it doesn't exist. When username is given,
+ * the post must also belong to that user, so /bob/status/<alice's post> 404s.
+ */
+export async function getPost(
+  id: string,
+  viewerId: string | null = null,
+  username?: string,
+): Promise<FeedPost | null> {
+  const row = await db.post.findFirst({
+    where: username ? { id, author: { username } } : { id },
+    select: postSelect(viewerId),
+  });
+  return row ? toFeedPost(row) : null;
+}
