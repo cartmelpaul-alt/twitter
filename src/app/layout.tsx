@@ -30,9 +30,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         <nav className="flex items-center justify-between border-b border-zinc-200 px-4 py-2 dark:border-zinc-800">
-          <Link href="/" className="text-lg font-bold">
-            Twitter clone
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/" className="text-lg font-bold">
+              Twitter clone
+            </Link>
+            <Link href="/explore" className="text-sm font-bold hover:underline">
+              Explore
+            </Link>
+          </div>
           <Suspense>
             <AccountNav />
           </Suspense>

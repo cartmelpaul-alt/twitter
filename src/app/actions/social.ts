@@ -24,6 +24,7 @@ export async function setFollowing(
   else await social.unfollow(user.id, target.id);
 
   revalidatePath("/");
+  revalidatePath("/explore");
   revalidatePath(`/${user.username}`);
   revalidatePath(`/${target.username}`);
 }
