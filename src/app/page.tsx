@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Composer } from "@/components/composer";
 import { FeedSkeleton } from "@/components/feed-skeleton";
 import { PostList } from "@/components/post-list";
+import { WhoToFollow } from "@/components/who-to-follow";
 import { getHomeFeed } from "@/lib/feed";
 import { getCurrentUser } from "@/lib/session";
 
@@ -50,6 +51,7 @@ async function HomeTimeline({
   return (
     <>
       {!cursor && <Composer />}
+      {!cursor && <WhoToFollow viewerId={user.id} />}
       <PostList
         page={page}
         basePath="/"
